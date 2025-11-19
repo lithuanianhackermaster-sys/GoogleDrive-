@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Theme Selector</title>
+<style>
+  body { font-family: Arial, sans-serif; padding: 20px; background: #f0f0f0; }
+  .theme { margin: 10px; padding: 10px; border: 1px solid #ccc; cursor: pointer; }
+  .theme:hover { background: #e0e0e0; }
+</style>
+</head>
+<body>
+  <h1>Select Theme</h1>
+  <div class="theme" onclick="selectTheme('light')">Light Theme</div>
+  <div class="theme" onclick="selectTheme('dark')">Dark Theme</div>
+  <div class="theme" onclick="selectTheme('colorful')">Colorful Theme</div>
+  <script>
+    function selectTheme(theme) {
+      // Since it's a new window, use localStorage to communicate
+      localStorage.setItem('selectedTheme', theme);
+      window.close(); // close the window
+    }
+  </script>
+</body>
+</html>

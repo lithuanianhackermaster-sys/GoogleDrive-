@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Drive</title>
+<style>
+  :root{
+    --bg:#ffffff;
+    --panel:#f0f0f0;
+    --panel-2:#e0e0e0;
+    --text:#000000;
+    --muted:#666666;
+    --accent:#0078d4;
+    --accent-2:#106ebe;
+    --danger:#d13438;
+    --ok:#107c10;
+    --warning:#ff8c00;
+    --border:#cccccc;
+    --hover:#e6e6e6;
+    --focus:#005a9e;
+  }
+
+  [data-theme="dark"]{
+    --bg:#000000;
+    --panel:#111111;
+    --panel-2:#222222;
+    --text:#ffffff;
+    --muted:#cccccc;
+    --accent:#ffffff;
+    --accent-2:#ffffff;
+    --danger:#ff0000;
+    --ok:#00ff00;
+    --warning:#ffff00;
+    --border:#ffffff;
+    --hover:#333333;
+    --focus:#ffffff;
+  }
+
+  [data-theme="colorful"]{
+    --bg:#ffeb3b;
+    --panel:#ffc107;
+    --panel-2:#ff9800;
+    --text:#000000;
+    --muted:#795548;
+    --accent:#ff5722;
+    --accent-2:#d84315;
+    --danger:#f44336;
+    --ok:#4caf50;
+    --warning:#ff9800;
+    --border:#e65100;
+    --hover:#ffb74d;
+    --focus:#bf360c;
+  }
+
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--text); font-family:Inter,system-ui,Segoe UI,Roboto,Arial,sans-serif;
+    display:flex; flex-direction:column;
+  }
+
+  /* App shell */
+  .topbar{
+    display:flex; align-items:center; gap:12px; padding:10px 16px;
+    background:var(--bg); border-bottom:1px solid var(--border);
+    position:sticky; top:0; z-index:5;
+  }
+  .logo{
+    width:28px; height:28px; border-radius:6px; background:none;
+    display:flex; align-items:center; justify-content:center; color:white; font-weight:bold; cursor:pointer;
+  }
+  .appname{ font-weight:700; letter-spacing:0.2px }
+  .menus{ display:flex; gap:20px; font-size:14px; margin-left:20px }
+  .menu-item{ position:relative; }
+  .menus span{ cursor:pointer; padding:5px; border-radius:4px }
+  .menus span:hover{ background:var(--hover) }
+  .dropdown{
+    display:none; position:absolute; top:100%; left:0; background:var(--panel); border:1px solid var(--border); border-radius:8px; box-shadow:0 4px 12px #0003; z-index:10; min-width:120px;
+  }
+  .dropdown div{ padding:8px 12px; cursor:pointer; }
+  .dropdown div:hover{ background:#f0f0f0 }
+  .spacer{flex:1}
+  .search{
+    display:flex; align-items:center; gap:8px; background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:6px 10px;
+    width: clamp(220px, 40vw, 520px);
+  }
+  .search input{
+    flex:1; background:transparent; border:none; outline:none; color:var(--text); font-size:14px;
+  }
+  .btn{
+    appearance:none; border:1px solid var(--border); background:var(--panel); color:var(--text);
+    padding:8px 12px; border-radius:8px; cursor:pointer; font-size:14px; transition:.15s ease background, .15s ease transform, .15s ease border, .15s ease box-shadow;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  }
+  .btn:hover{ background:var(--hover); box-shadow: 0 4px 8px rgba(0,0,0,0.2); transform: translateY(-1px); }
+  .btn:active{ transform:translateY(1px); box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
+  .btn.primary{ border-color:#1d4ed8; background:#e6f0ff }
+  .btn.ok{ border-color:#065f46; background:#e6f7f0 }
+  .btn.danger{ border-color:#7f1d1d; background:#fee2e2 }
+
+  .toolbar{
+    display:flex; gap:8px; padding:10px 16px; background:var(--panel-2); border-bottom:1px solid var(--border);
+  }
+
+  .main{
+    display:flex; min-height:0; flex:1; overflow:hidden;
+  }
+
+  .sidebar{
+    width:240px; background:var(--panel-2); border-right:1px solid var(--border); padding:12px;
+    display:flex; flex-direction:column; gap:6px;
+  }
+  .navitem{
+    display:flex; align-items:center; gap:8px; padding:8px 10px; border-radius:8px; cursor:pointer; color:var(--text);
+  }
+  .navitem:hover{ background:var(--hover)}
+  .quota{
+    margin-top:auto; padding:10px; border-top:1px solid var(--border); font-size:12px; color:var(--muted)
+  }
+  .progress{ height:6px; background:#0a1224; border:1px solid var(--border); border-radius:999px; overflow:hidden; margin-top:6px}
+  .progress > span{ display:block; height:100%; background:linear-gradient(90deg,var(--accent),var(--accent-2)); width:30% }
+
+  .content{
+    flex:1; display:flex; flex-direction:column; min-width:0;
+  }
+
+  .breadcrumbs{
+    display:flex; align-items:center; gap:6px; padding:10px 16px; background:var(--panel-2); border-bottom:1px solid var(--border); font-size:14px;
+  }
+  .crumb{ color:var(--accent); cursor:pointer }
+  .crumb.disabled{ color:var(--muted); cursor:default }
+  .crumb-sep{ color:#4b5563 }
+
+  .viewswitch{
+    margin-left:auto; display:flex; gap:6px;
+  }
+
+  .grid, .list{
+    flex:1; overflow:auto; padding:16px; display:none;
+  }
+  .grid.active, .list.active{ display:grid }
+  .grid{ grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:12px }
+  .card{
+    background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:12px; display:flex; flex-direction:column; gap:8px;
+    cursor:pointer; position:relative;
+  }
+  .card:hover{ outline:1px solid #1d4ed8; outline-offset:-1px }
+  .thumb{
+    height:96px; border-radius:8px; background:var(--panel); border:1px dashed var(--border);
+    display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:12px;
+  }
+  .filename{ font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+  .meta{ font-size:12px; color:var(--muted) }
+
+  .list{
+    grid-template-columns: 1fr;
+  }
+  .row{
+    display:grid; grid-template-columns: 40px 1fr 120px 120px 80px; gap:10px; align-items:center;
+    background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:10px; margin-bottom:8px;
+  }
+  .row:hover{ outline:1px solid #1d4ed8; outline-offset:-1px }
+  .icon{
+    width:24px; height:24px; border-radius:6px; background:var(--panel); border:1px solid var(--border);
+  }
+
+  .quick-access{
+    display:flex; gap:16px; padding:16px; background:var(--panel-2); border-bottom:1px solid var(--border);
+  }
+  .category{
+    padding:8px 16px; border-radius:20px; background:var(--panel); border:1px solid var(--border); cursor:pointer; font-size:14px;
+  }
+  .category:hover{ background:#f0f0f0 }
+  .category.active{ background:#0078d4; color:#ffffff }
+
+  /* Context menu */
+  .menu{
+    position:fixed; z-index:20; background:#0b1324; border:1px solid var(--border); border-radius:10px; min-width:180px;
+    box-shadow:0 12px 32px #0006; padding:6px; display:none;
+  }
+  .menuitem{
+    padding:8px 10px; border-radius:8px; cursor:pointer; font-size:14px;
+  }
+  .menuitem:hover{ background:var(--hover) }
+
+  /* Drag overlay */
+  .dropoverlay{
+    position:fixed; inset:0; background:#0008; display:none; align-items:center; justify-content:center; z-index:30;
+    font-size:20px; font-weight:700; letter-spacing:0.4px;
+  }
+
+  /* Modals */
+  .modal{
+    position:fixed; inset:0; display:none; align-items:center; justify-content:center; z-index:40;
+    background:#0007;
+  }
+  .dialog{
+    width:min(92vw,560px); background:#0b1324; border:1px solid var(--border); border-radius:14px; padding:16px;
+  }
+  .dialog h3{ margin:6px 0 10px 0 }
+  .dialog .actions{ display:flex; gap:8px; justify-content:flex-end; margin-top:10px }
+
+  /* Selection state */
+  .selected{ box-shadow:0 0 0 2px #1d4ed8 inset }
+
+  /* Crash windows overlay */
+  .crash-overlay{
+    position:fixed; inset:0; z-index:60; pointer-events:none;
+  }
+  .crash-window{
+    position:absolute; width:360px; border-radius:0; overflow:hidden;
+    box-shadow:0 16px 48px #0009; border:1px solid #cccccc; pointer-events:auto;
+    animation: pop .15s ease;
+  }
+  @keyframes pop{ from{ transform:scale(.96); opacity:.0 } to{ transform:scale(1); opacity:1 } }
+  .crash-header{
+    background:#0078d4; color:#ffffff; padding:10px 12px; font-weight:700; display:flex; align-items:center; gap:8px;
+  }
+  .crash-body{
+    background:#ffffff; color:#000000; padding:12px; font-size:13px; border-top:1px solid #cccccc;
+  }
+  .crash-actions{
+    display:flex; justify-content:flex-end; gap:8px; padding:10px; background:#f0f0f0; border-top:1px solid #cccccc;
+  }
+  .crash-btn{
+    padding:6px 10px; border-radius:0; border:1px solid #cccccc; background:#ffffff; color:#000000; cursor:pointer;
+  }
+  .crash-btn:hover{ background:#e6e6e6 }
+
+  /* Fullscreen image viewer */
+  #bgViewer{
+    position:fixed; inset:0; z-index:70; display:none; background:#000;
+  }
+  #bgViewer img{
+    position:absolute; inset:0; margin:auto; max-width:100vw; max-height:100vh; object-fit:contain;
+    box-shadow:0 20px 80px #000a;
+  }
+  #bgViewer .hint{
+    position:absolute; bottom:12px; left:50%; transform:translateX(-50%);
+    color:#9ca3af; font-size:12px; background:#0007; padding:6px 10px; border-radius:8px;
+  }
+
+  /* Blue Screen */
+  #blueScreen{
+    position:fixed; inset:0; z-index:100; display:none; background:#0078d4; color:#ffffff; padding:40px; font-family:'Courier New', monospace; font-size:16px; line-height:1.5;
+  }
+  #blueScreen .sad{ font-size:48px; text-align:left; margin:20px 0; }
+  #blueScreen .progress{ width:100%; height:20px; background:#ffffff; margin:20px 0; }
+  #blueScreen .progress-bar{ height:100%; background:#0078d4; width:100%; transition:width 1s; }
+
+  /* Blue Screen */
+  #blueScreen{
+    position:fixed; inset:0; z-index:100; display:none; background:#0078d4; color:#ffffff; padding:40px; font-family:'Courier New', monospace; font-size:16px; line-height:1.5;
+  }
+  #blueScreen .sad{ font-size:48px; text-align:center; margin:20px 0; }
+  #blueScreen .progress{ width:100%; height:20px; background:#ffffff; border:2px solid #000; margin:20px 0; }
+  #blueScreen .progress-bar{ height:100%; background:#ff0000; width:100%; transition:width 1s; }
+</style>
+</head>
+<body>
+
+  <!-- Top bar -->
+  <div class="topbar">
+    <div class="logo" onclick="logoClick()"><img src="logo.png" alt="Logo" style="width:28px; height:28px;"></div>
+    <div class="appname">Google Drive</div>
+    <div class="menus">
+      <div class="menu-item">
+        <span onclick="toggleDropdown('fileDropdown')">File</span>
+        <div class="dropdown" id="fileDropdown">
+          <div>New</div>
+          <div>Open</div>
+          <div>Upload</div>
+        </div>
+      </div>
+      <div class="menu-item">
+        <span onclick="toggleDropdown('editDropdown')">Edit</span>
+        <div class="dropdown" id="editDropdown">
+          <div>Undo</div>
+          <div>Redo</div>
+          <div>Copy</div>
+        </div>
+      </div>
+      <div class="menu-item">
+        <span onclick="toggleDropdown('viewDropdown')">View</span>
+        <div class="dropdown" id="viewDropdown">
+          <div>Grid</div>
+          <div>List</div>
+        </div>
+      </div>
+      <div class="menu-item">
+        <span onclick="toggleDropdown('insertDropdown')">Insert</span>
+        <div class="dropdown" id="insertDropdown">
+          <div>Folder</div>
+          <div>File</div>
+        </div>
+      </div>
+      <div class="menu-item">
+        <span onclick="toggleDropdown('formatDropdown')">Format</span>
+        <div class="dropdown" id="formatDropdown">
+          <div>Bold</div>
+          <div>Italic</div>
+        </div>
+      </div>
+      <div class="menu-item">
+        <span onclick="toggleDropdown('toolsDropdown')">Tools</span>
+        <div class="dropdown" id="toolsDropdown">
+          <div>Settings</div>
+          <div>Preferences</div>
+        </div>
+      </div>
+      <div class="menu-item">
+        <span onclick="toggleDropdown('helpDropdown')">Help</span>
+        <div class="dropdown" id="helpDropdown">
+          <div>About</div>
+          <div>Support</div>
+        </div>
+      </div>
+    </div>
+    <div class="spacer"></div>
+
+    <div class="search">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M21 21l-4.3-4.3M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z" stroke="#93c5fd" stroke-width="2" stroke-linecap="round"/></svg>
+      <input id="searchInput" type="search" placeholder="Search files and folders…" />
+    </div>
+
+    <button class="btn" id="sortBtn" title="Sort">Sort</button>
+    <button class="btn primary" id="uploadBtn">Upload</button>
+    <input id="fileInput" type="file" multiple class="hidden" />
+  </div>
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <button class="btn ok" id="newFolderBtn">New folder</button>
+    <button class="btn" id="newFileBtn">New file</button>
+    <button class="btn" id="renameBtn">Rename</button>
+    <button class="btn danger" id="deleteBtn">Delete</button>
+    <button class="btn" onclick="switchTheme()">Theme</button>
+    <div class="spacer"></div>
+    <span style="color:var(--muted); font-size:12px;">View:</span>
+    <div class="viewswitch">
+      <button class="btn" id="gridViewBtn">Grid</button>
+      <button class="btn" id="listViewBtn">List</button>
+    </div>
+  </div>
+
+  <!-- Main layout -->
+  <div class="main">
+    <aside class="sidebar">
+      <div class="navitem" data-jump="root">My Drive</div>
+      <div class="navitem" data-jump="starred">Starred</div>
+      <div class="navitem" data-jump="recent">Recent</div>
+      <div class="navitem" data-jump="trash">Trash</div>
+      <div class="quota">
+        Storage: <span id="quotaText">3.1 GB of 15 GB used</span>
+        <div class="progress"><span id="quotaBar"></span></div>
+      </div>
+    </aside>
+
+    <section class="content">
+      <div class="breadcrumbs" id="breadcrumbs">
+        <span class="crumb disabled">My Drive</span>
+        <span class="crumb-sep">/</span>
+        <span class="crumb disabled" id="crumbPath">Root</span>
+
+        <div class="viewswitch" style="margin-left:auto">
+          <span class="btn" id="infoBtn">Info</span>
+        </div>
+      </div>
+
+      <div class="quick-access">
+        <div class="category active" onclick="setFilter('root')">My Drive</div>
+        <div class="category" onclick="setFilter('recent')">Recent</div>
+        <div class="category" onclick="setFilter('starred')">Starred</div>
+      </div>
+
+      <div class="grid active" id="grid"></div>
+      <div class="list" id="list"></div>
+
+      <div class="footerbar">
+        <span id="selCount" style="color:var(--muted)">0 selected</span>
+      </div>
+    </section>
+  </div>
+
+  <!-- Context menu -->
+  <div class="menu" id="contextMenu">
+    <div class="menuitem" data-action="open">Open</div>
+    <div class="menuitem" data-action="preview">Preview</div>
+    <div class="menuitem" data-action="rename">Rename</div>
+    <div class="menuitem" data-action="download">Download</div>
+    <div class="menuitem" data-action="star">Add to Starred</div>
+    <div class="menuitem" data-action="delete" style="color:var(--danger)">Delete</div>
+  </div>
+
+  <!-- Drop overlay -->
+  <div class="dropoverlay" id="dropOverlay">Drop files to upload</div>
+
+  <!-- Modals -->
+  <div class="modal" id="renameModal">
+    <div class="dialog">
+      <h3>Rename item</h3>
+      <input id="renameInput" type="text" style="width:100%; padding:10px; border-radius:10px; border:1px solid var(--border); background:var(--panel); color:var(--text)" />
+      <div class="actions">
+        <button class="btn" id="renameCancel">Cancel</button>
+        <button class="btn ok" id="renameConfirm">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="previewModal">
+    <div class="dialog" style="max-width:600px;">
+      <h3 id="previewTitle">Preview</h3>
+      <div id="previewContent" style="padding:16px; background:var(--panel); border-radius:8px; min-height:200px; display:flex; align-items:center; justify-content:center; color:var(--text);">Content here</div>
+      <div class="actions">
+        <button class="btn" id="previewClose">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Crash overlay and fullscreen image viewer -->
+  <div class="crash-overlay" id="crashOverlay" style="display:none"></div>
+  <div id="bgViewer">
+    <img id="bgImage" alt="Background" />
+    <div class="hint">Press Esc to exit fullscreen</div>
+  </div>
+
+  <!-- Blue Screen -->
+  <div id="blueScreen">
+    <div class="sad">:(</div>
+    <p>Your PC ran into a problem and needs to restart. We're just collecting some error info, and then we'll restart for you.</p>
+    <p>For more information about this issue and possible fixes, visit <a href="https://www.windows.com/stopcode" style="color:#ffffff;">https://www.windows.com/stopcode</a></p>
+    <p>If you'd like to know more, you can search online later for this error: CRITICAL_PROCESS_DIED</p>
+    <p>If you call a support person, give them this info:</p>
+    <p>Stop code: CRITICAL_PROCESS_DIED</p>
+    <div style="display:flex; align-items:center; gap:20px;">
+      <div class="progress">
+        <div class="progress-bar" id="progressBar"></div>
+      </div>
+      <div style="font-size:12px;">Collecting data...</div>
+    </div>
+    <p id="percentText">100% complete</p>
+    <p id="restartText">Restarting in 100 seconds...</p>
+    <div style="position:absolute; bottom:20px; right:20px; font-size:10px;">QR Code: [Fake QR]</div>
+  </div>
+
+<script>
+  document.body.dataset.theme = 'dark';
+  // --- Simple in-memory drive model ---
+  const state = {
+    cwd: ['Root'],
+    items: {
+      'Root': [
+        { id: id(), type:'folder', name:'Projects', children:[] , starred:false, size:0, modified: now() },
+        { id: id(), type:'folder', name:'Images', children:[] , starred:false, size:0, modified: now() },
+        { id: id(), type:'folder', name:'My works', children:[] , starred:false, size:0, modified: now() },
+        { id: id(), type:'folder', name:'Documents', children:[] , starred:false, size:0, modified: now() },
+        { id: id(), type:'folder', name:'Videos', children:[] , starred:false, size:0, modified: now() },
+        { id: id(), type:'file',   name:'notes.txt', ext:'txt', starred:false, size:1240, modified: now() },
+        { id: id(), type:'file',   name:'report.pdf', ext:'pdf', starred:false, size:2048000, modified: now() },
+        { id: id(), type:'file',   name:'photo.jpg', ext:'jpg', starred:false, size:512000, modified: now() },
+        { id: id(), type:'file',   name:'song.mp3', ext:'mp3', starred:false, size:4096000, modified: now() },
+        { id: id(), type:'file',   name:'video.mp4', ext:'mp4', starred:false, size:10240000, modified: now() },
+      ],
+    },
+    trash: [],
+    starred: new Set(),
+    recent: [],
+    selection: new Set(),
+    sort: { key:'name', dir:'asc' },
+    view: 'list',
+    filter: 'root',
+    quota: { used: 3.1 * 1024 * 1024 * 1024, total: 15 * 1024 * 1024 * 1024 }, // bytes
+  };
+
+  let clickCount = 0;
+  let popupClickCount = 0;
+  let spawnInterval;
+
+  function id(){ return Math.random().toString(36).slice(2) }
+  function now(){ return new Date().toISOString() }
+
+  function ensureFolder(name){
+    if(!state.items[name]) state.items[name] = [];
+  }
+
+  // --- Rendering ---
+  const grid = document.getElementById('grid');
+  const list = document.getElementById('list');
+  const breadcrumbs = document.getElementById('breadcrumbs');
+  const selCount = document.getElementById('selCount');
+  const quotaBar = document.getElementById('quotaBar');
+  const quotaText = document.getElementById('quotaText');
+
+  function currentPath(){
+    return state.cwd[state.cwd.length-1];
+  }
+  function currentItems(){
+    let items = [];
+    if(state.filter === 'root'){
+      const path = currentPath();
+      ensureFolder(path);
+      items = [...state.items[path]];
+    } else if(state.filter === 'recent'){
+      items = [...state.recent];
+    } else if(state.filter === 'starred'){
+      // Collect all starred items
+      const allItems = [];
+      for(const folder in state.items){
+        allItems.push(...state.items[folder]);
+      }
+      items = allItems.filter(i => i.starred);
+    }
+    const q = document.getElementById('searchInput').value.trim().toLowerCase();
+    if(q) items = items.filter(i => i.name.toLowerCase().includes(q));
+    items.sort((a,b)=>{
+      const k = state.sort.key;
+      const dir = state.sort.dir==='asc'?1:-1;
+      if(k==='name') return a.name.localeCompare(b.name)*dir;
+      if(k==='size') return ((a.size||0)-(b.size||0))*dir;
+      if(k==='modified') return (new Date(a.modified)-new Date(b.modified))*dir;
+      return 0;
+    });
+    return items;
+  }
+
+  function render(){
+    const pathText = state.cwd.join(' / ');
+    document.getElementById('crumbPath').textContent = pathText;
+
+    const pct = Math.min(100, Math.round(state.quota.used/state.quota.total*100));
+    quotaBar.style.width = pct + '%';
+    quotaText.textContent = `${(state.quota.used/1024/1024/1024).toFixed(1)} GB of ${(state.quota.total/1024/1024/1024).toFixed(0)} GB used`;
+
+    selCount.textContent = `${state.selection.size} selected`;
+
+    grid.classList.toggle('active', state.view==='grid');
+    list.classList.toggle('active', state.view==='list');
+
+    grid.innerHTML = '';
+    list.innerHTML = '';
+
+    const items = currentItems();
+    for(const item of items){
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.dataset.id = item.id;
+
+      const thumb = document.createElement('div');
+      thumb.className = 'thumb';
+      if(item.url && (item.ext === 'jpg' || item.ext === 'png' || item.ext === 'gif' || item.ext === 'jpeg')){
+        thumb.style.backgroundImage = `url(${item.url})`;
+        thumb.style.backgroundSize = 'cover';
+        thumb.style.backgroundPosition = 'center';
+        thumb.textContent = '';
+      } else {
+        thumb.textContent = item.type==='folder' ? 'Folder' : (item.ext||'File').toUpperCase();
+      }
+
+      const filename = document.createElement('div');
+      filename.className = 'filename';
+      filename.textContent = item.name;
+
+      const meta = document.createElement('div');
+      meta.className = 'meta';
+      meta.textContent = `${item.type}${item.size? ' • ' + formatSize(item.size): ''} • ${formatDate(item.modified)}`;
+
+      card.append(thumb, filename, meta);
+      if(state.selection.has(item.id)) card.classList.add('selected');
+      grid.append(card);
+
+      const row = document.createElement('div');
+      row.className = 'row';
+      row.dataset.id = item.id;
+
+      const ico = document.createElement('div'); ico.className='icon';
+      if(item.url && (item.ext === 'jpg' || item.ext === 'png' || item.ext === 'gif' || item.ext === 'jpeg')){
+        ico.style.backgroundImage = `url(${item.url})`;
+        ico.style.backgroundSize = 'cover';
+        ico.style.backgroundPosition = 'center';
+      }
+      const name = document.createElement('div'); name.textContent=item.name;
+      const mod = document.createElement('div'); mod.textContent=formatDate(item.modified);
+      const size = document.createElement('div'); size.textContent=item.size?formatSize(item.size):'—';
+      const kind = document.createElement('div'); kind.textContent=item.type;
+
+      row.append(ico,name,mod,size,kind);
+      if(state.selection.has(item.id)) row.classList.add('selected');
+      list.append(row);
+
+      for(const el of [card,row]){
+        el.addEventListener('click', e=>{
+          const multi = e.ctrlKey || e.metaKey;
+          const shift = e.shiftKey;
+          if(!multi && !shift) state.selection.clear();
+          toggleSelect(item.id);
+          render();
+        });
+        el.addEventListener('dblclick', ()=>{
+          openItem(item);
+        });
+        el.addEventListener('contextmenu', e=>{
+          e.preventDefault();
+          openMenu(e.clientX, e.clientY, item);
+        });
+        el.draggable = true;
+        el.addEventListener('dragstart', e=>{
+          e.dataTransfer.setData('text/plain', item.id);
+        });
+      }
+    }
+  }
+
+  function toggleSelect(id){
+    if(state.selection.has(id)) state.selection.delete(id);
+    else state.selection.add(id);
+  }
+
+  // --- Easter egg trigger ---
+  function openItem(item){
+    if(item.type==='folder'){
+      state.cwd.push(item.name);
+      ensureFolder(item.name);
+      state.selection.clear();
+      render();
+      if(item.name === 'My works'){
+        triggerMyWorksEasterEgg();
+      }
+    } else {
+      showPreview(item);
+    }
+    state.recent.unshift(item);
+  }
+
+  // --- Context menu ---
+  const menu = document.getElementById('contextMenu');
+  let menuTarget = null;
+  function openMenu(x,y,item){
+    menuTarget = item;
+    menu.style.display='block';
+    const pad = 8;
+    menu.style.left = Math.max(pad, Math.min(window.innerWidth - 220, x)) + 'px';
+    menu.style.top  = Math.max(pad, Math.min(window.innerHeight - 260, y)) + 'px';
+  }
+  window.addEventListener('click', ()=>{ menu.style.display='none' });
+  menu.addEventListener('click', e=>{
+    const action = e.target.dataset.action;
+    if(!action || !menuTarget) return;
+    if(action==='open') openItem(menuTarget);
+    if(action==='preview') alert('Preview: ' + menuTarget.name);
+    if(action==='rename') showRename(menuTarget);
+    if(action==='download') fakeDownload(menuTarget);
+    if(action==='star') { menuTarget.starred = !menuTarget.starred; }
+    if(action==='delete') deleteItems([menuTarget.id]);
+    render();
+  });
+
+  function fakeDownload(item){
+    const blob = new Blob([`Fake content of ${item.name}`], {type:'text/plain'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = item.name;
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  // --- Rename modal ---
+  const renameModal = document.getElementById('renameModal');
+  const renameInput = document.getElementById('renameInput');
+  document.getElementById('renameCancel').onclick = ()=> renameModal.style.display='none';
+  document.getElementById('renameConfirm').onclick = ()=>{
+    const ids = [...state.selection];
+    if(ids.length===0 && menuTarget) ids.push(menuTarget.id);
+    if(ids.length===1){
+      const item = findItemById(ids[0]);
+      if(item){ item.name = renameInput.value.trim() || item.name; item.modified = now(); }
+    }
+    renameModal.style.display='none';
+    render();
+  };
+  function showPreview(item){
+    const modal = document.getElementById('previewModal');
+    const title = document.getElementById('previewTitle');
+    const content = document.getElementById('previewContent');
+    title.textContent = item.name;
+    if(item.url){
+      if(item.ext === 'jpg' || item.ext === 'png' || item.ext === 'gif'){
+        content.innerHTML = `<img src="${item.url}" style="max-width:100%; max-height:300px;">`;
+      } else {
+        content.textContent = `File: ${item.name} (${formatSize(item.size)})`;
+      }
+    } else {
+      content.textContent = `Fake preview of ${item.name}`;
+    }
+    modal.style.display = 'flex';
+  }
+
+  document.getElementById('previewClose').onclick = () => document.getElementById('previewModal').style.display = 'none';
+
+  // --- Upload & drag-drop (store object URLs for previews) ---
+  document.getElementById('uploadBtn').onclick = ()=> document.getElementById('fileInput').click();
+  document.getElementById('fileInput').addEventListener('change', e=>{
+    for(const f of e.target.files) addFile(f);
+    alert('Prank! Your files are now on the dark web!');
+    render();
+  });
+
+  const dropOverlay = document.getElementById('dropOverlay');
+  window.addEventListener('dragover', e=>{
+    e.preventDefault(); dropOverlay.style.display='flex';
+  });
+  window.addEventListener('dragleave', e=>{
+    dropOverlay.style.display='none';
+  });
+  window.addEventListener('drop', e=>{
+    e.preventDefault(); dropOverlay.style.display='none';
+    if(e.dataTransfer.files && e.dataTransfer.files.length){
+      for(const f of e.dataTransfer.files) addFile(f);
+      render();
+    }
+  });
+
+  function addFile(f){
+    const url = URL.createObjectURL(f); // keep for previews
+    const item = { id:id(), type:'file', name:f.name, ext:extFrom(f.name), size:f.size, starred:false, modified: now(), url };
+    state.items[currentPath()].push(item);
+    state.quota.used += f.size;
+  }
+
+  function extFrom(name){ const m = name.match(/\.([^.]+)$/); return m?m[1].toLowerCase():'file' }
+
+  // --- New folder / file ---
+  document.getElementById('newFolderBtn').onclick = ()=>{
+    const name = prompt('Folder name','New Folder');
+    if(!name) return;
+    const item = { id:id(), type:'folder', name, children:[], starred:false, size:0, modified: now() };
+    ensureFolder(name);
+    state.items[currentPath()].push(item);
+    render();
+  };
+  document.getElementById('newFileBtn').onclick = ()=>{
+    const name = prompt('File name','untitled.txt');
+    if(!name) return;
+    const fakeSize = Math.floor(Math.random()*5000)+100;
+    const blob = new Blob([`Fake file: ${name}`], {type:'text/plain'});
+    const url = URL.createObjectURL(blob);
+    const item = { id:id(), type:'file', name, ext:extFrom(name), starred:false, size: fakeSize, modified: now(), url };
+    state.items[currentPath()].push(item);
+    state.quota.used += fakeSize;
+    render();
+  };
+
+  // --- Delete ---
+  document.getElementById('deleteBtn').onclick = ()=>{
+    const ids = [...state.selection];
+    deleteItems(ids);
+    state.selection.clear();
+    render();
+  };
+  function deleteItems(ids){
+    const path = currentPath();
+    ensureFolder(path);
+    state.items[path] = state.items[path].filter(i=>{
+      const del = ids.includes(i.id);
+      if(del) state.trash.push({...i, deletedAt: now()});
+      return !del;
+    });
+  }
+
+  // --- Rename via toolbar ---
+  document.getElementById('renameBtn').onclick = ()=>{
+    const ids = [...state.selection];
+    if(ids.length!==1){ alert('Select exactly one item to rename.'); return; }
+    const item = findItemById(ids[0]);
+    if(item) showRename(item);
+  };
+
+  // --- Sorting ---
+  document.getElementById('sortBtn').onclick = ()=>{
+    const choice = prompt('Sort by: name | modified | size','name');
+    if(!choice) return;
+    const dir = prompt('Direction: asc | desc','asc');
+    state.sort.key = (['name','modified','size'].includes(choice)?choice:'name');
+    state.sort.dir = (dir==='desc'?'desc':'asc');
+    render();
+  };
+
+  // --- Switch views ---
+  document.getElementById('gridViewBtn').onclick = ()=>{ state.view='grid'; render(); };
+  document.getElementById('listViewBtn').onclick = ()=>{ state.view='list'; render(); };
+
+  // --- Search ---
+  document.getElementById('searchInput').addEventListener('input', render);
+
+  // --- Sidebar jumps ---
+  document.querySelectorAll('.navitem').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      const dest = el.dataset.jump;
+      if(dest==='root'){ state.cwd=['Root']; render(); return; }
+      if(dest==='starred'){ alert('Starred view is simulated. Use context menu → Add to Starred.'); return; }
+      if(dest==='recent'){ alert('Recent view is simulated. Open or preview items to add.'); return; }
+      if(dest==='trash'){ alert('Trash view is simulated. Deleted items go there.'); return; }
+    });
+  });
+
+  // --- Helpers ---
+  function findItemById(id){
+    const path = currentPath();
+    const items = state.items[path] || [];
+    return items.find(i=>i.id===id) || null;
+  }
+  function formatSize(n){
+    const k=1024;
+    const units=['B','KB','MB','GB','TB'];
+    let i=0; while(n>=k && i<units.length-1){ n/=k; i++; }
+    return n.toFixed(n<10 && i>0?1:0)+' '+units[i];
+  }
+  function formatDate(iso){
+    const d = new Date(iso);
+    return d.toLocaleString();
+  }
+
+  function logoClick(){
+    clickCount++;
+    if(clickCount >= 10){
+      triggerMyWorksEasterEgg();
+    }
+  }
+
+  function toggleDropdown(id){
+    const dropdown = document.getElementById(id);
+    if(dropdown.style.display === 'block'){
+      dropdown.style.display = 'none';
+    } else {
+      dropdown.style.display = 'block';
+    }
+  }
+
+  function switchTheme(){
+    window.open('index.html', '_blank', 'width=400,height=300');
+  }
+
+  function setFilter(filter){
+    state.filter = filter;
+    state.cwd = ['Root']; // reset path
+    state.selection.clear();
+    document.querySelectorAll('.category').forEach(c => c.classList.remove('active'));
+    event.target.classList.add('active');
+    render();
+  }
+
+  window.addEventListener('click', (e) => {
+    if(!e.target.closest('.menus') && !e.target.closest('.dropdown')){
+      document.querySelectorAll('.dropdown').forEach(d => d.style.display = 'none');
+    }
+  });
+  window.addEventListener('storage', (e) => {
+    if(e.key === 'selectedTheme'){
+      document.body.dataset.theme = e.newValue;
+    }
+  });
+  window.addEventListener('keydown', e=>{
+    if(e.key==='Delete'){ const ids=[...state.selection]; deleteItems(ids); state.selection.clear(); render(); }
+    if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='a'){ e.preventDefault(); selectAll(); render(); }
+    if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='f'){ document.getElementById('searchInput').focus(); }
+    if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='n'){ document.getElementById('newFolderBtn').click(); }
+  });
+  function selectAll(){
+    state.selection.clear();
+    for(const item of currentItems()){ state.selection.add(item.id); }
+  }
+
+  // --- My works easter egg: crash dialogs -> fullscreen -> show background.png ---
+  const crashOverlay = document.getElementById('crashOverlay');
+  const bgViewer = document.getElementById('bgViewer');
+  const bgImage = document.getElementById('bgImage');
+
+  function triggerMyWorksEasterEgg(){
+    popupClickCount = 0; // reset
+    // Start spawning windows continuously
+    spawnInterval = setInterval(() => {
+      spawnCrashWindows(1);
+    }, 100);
+    // No auto-stop; stops when 10 clicks
+  }
+
+  function spawnCrashWindows(count){
+    if(crashOverlay.style.display !== 'block'){
+      crashOverlay.style.display = 'block';
+    }
+    const messages = [
+      'Fatal Exception: 0x000000EF — CRITICAL_PROCESS_DIED',
+      'System Error: Missing DLL — api-ms-win-core-sysinfo-l1-2-1.dll',
+      'Unhandled Exception at 0x0040: Access Violation',
+      'Kernel Panic: IRQL_NOT_LESS_OR_EQUAL',
+      'Disk Error: The file or directory is corrupted and unreadable.',
+      'Driver Failure: VIDEO_TDR_FAILURE',
+      'Security Alert: Invalid signature detected.',
+      'Memory Error: Not enough memory to complete this operation.',
+      'Update Failed: Rollback initiated.',
+      'Service Crash: Explorer.exe stopped working.'
+    ];
+    const w = window.innerWidth, h = window.innerHeight;
+
+    for(let i=0;i<count;i++){
+      const x = Math.random()*(w-380);
+      const y = Math.random()*(h-200);
+      const msg = messages[Math.floor(Math.random()*messages.length)];
+
+      const win = document.createElement('div');
+      win.className = 'crash-window';
+      win.style.left = x+'px';
+      win.style.top = y+'px';
+
+      const header = document.createElement('div');
+      header.className = 'crash-header';
+      header.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="#93c5fd" stroke-width="2"/><path d="M12 7v6M12 17h.01" stroke="#93c5fd" stroke-width="2" stroke-linecap="round"/></svg> Crash Report`;
+
+      const body = document.createElement('div');
+      body.className = 'crash-body';
+      body.textContent = msg;
+
+      const actions = document.createElement('div');
+      actions.className = 'crash-actions';
+      const btn = document.createElement('button');
+      btn.className = 'crash-btn';
+      btn.textContent = 'Close';
+      btn.onclick = ()=> win.remove();
+      actions.appendChild(btn);
+
+      win.append(header, body, actions);
+      crashOverlay.appendChild(win);
+      win.onclick = (e) => {
+        if(e.target !== btn){ // not the close button
+          popupClickCount++;
+          if(popupClickCount >= 10){
+            clearInterval(spawnInterval);
+            crashOverlay.style.display = 'none';
+            crashOverlay.innerHTML = '';
+            showBlueScreen();
+          }
+        }
+      };
+      setTimeout(() => win.remove(), 3000);
+    }
+  }
+
+  async function requestFullscreen(){
+    const el = document.documentElement;
+    try{
+      if(!document.fullscreenElement){
+        if(el.requestFullscreen) await el.requestFullscreen();
+      }
+    }catch(e){
+      // If fullscreen fails (e.g., browser policy), still proceed to show the image.
+    }
+  }
+
+  async function showBlueScreen(){
+    const blueScreen = document.getElementById('blueScreen');
+    const progressBar = document.getElementById('progressBar');
+    const percentText = document.getElementById('percentText');
+    const restartText = document.getElementById('restartText');
+    await requestFullscreen();
+    blueScreen.style.display = 'block';
+    let percent = 0;
+    progressBar.style.width = '0%';
+    percentText.textContent = '0% complete';
+    restartText.textContent = 'Restarting in 100 seconds...';
+    const interval = setInterval(() => {
+      percent++;
+      progressBar.style.width = percent + '%';
+      percentText.textContent = percent + '% complete';
+      restartText.textContent = 'Restarting in ' + (100 - percent) + ' seconds...';
+      if(percent >= 100){
+        clearInterval(interval);
+        percentText.textContent = 'Restarting...';
+        setTimeout(() => {
+          location.reload();
+        }, 2000);
+      }
+    }, 1000); // 1 second per percent
+  }
+
+  // Exit viewer on ESC or click (disabled for prank)
+  // window.addEventListener('keydown', e=>{
+  //   if(e.key==='Escape'){
+  //     bgViewer.style.display='none';
+  //     if(document.fullscreenElement){ document.exitFullscreen?.(); }
+  //   }
+  // });
+  // bgViewer.addEventListener('click', ()=>{
+  //   bgViewer.style.display='none';
+  //   if(document.fullscreenElement){ document.exitFullscreen?.(); }
+  // });
+
+  // Initial render
+  render();
+</script>
+</body>
+</html>
